@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <!--
+        Put Clover actions in the More/Actions dialog (showRemainingButtons),
+        same place as Pricelist / Quotation — not the main control strip.
+    -->
+    <t t-name="pos_neatclover.ControlButtons"
+       t-inherit="point_of_sale.ControlButtons"
+       t-inherit-mode="extension">
+        <xpath expr="//t[@t-if='this.props.showRemainingButtons']/div/t[@name='o_pricelist_button']" position="before">
+            <t t-call="point_of_sale.controlButton"
+                t-if="this.showNeatCloverSyncDeviceButton"
+                icon="'tablet'"
+                btnText.translate="Sync Device"
+                btnClasses="'btn-secondary '"
+                onClick="() => this.onClickNeatCloverSyncDevice()"/>
+            <t t-call="point_of_sale.controlButton"
+                t-if="this.showNeatCloverPreAuthButton"
+                icon="'credit_card'"
+                btnText.translate="Clover Pre-Auth"
+                btnClasses="'btn-secondary '"
+                onClick="() => this.onClickNeatCloverPreAuth()"/>
+        </xpath>
+    </t>
+</templates>

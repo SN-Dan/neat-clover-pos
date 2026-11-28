@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_neat_clover_payment_request_user,access.neat.clover.payment.request.user,neat.clover.payment.request,base.group_user,cru,
+access_neat_clover_payment_request_manager,access.neat.clover.payment.request.manager,neat.clover.payment.request,base.group_erp_manager,crud,
+access_neat.clover.security,access.neat.clover.security,neat.clover.security,base.group_erp_manager,crud,
