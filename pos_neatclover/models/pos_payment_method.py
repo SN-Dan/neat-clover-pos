@@ -22,8 +22,8 @@ _logger = logging.getLogger(__name__)
 class PosPaymentMethod(models.Model):
     _inherit = 'pos.payment.method'
 
-    def _get_payment_terminal_selection(self):
-        return super(PosPaymentMethod, self)._get_payment_terminal_selection() + [('neatclover', 'NEAT Clover Terminal')]
+    def _get_terminal_provider_selection(self):
+        return super()._get_terminal_provider_selection() + [('neatclover', 'NEAT Clover Terminal')]
 
     @api.depends('neat_clover_terminal_master_pwd')
     def _compute_neat_clover_terminal_device_code(self):
@@ -86,7 +86,7 @@ class PosPaymentMethod(models.Model):
         for values in values_list:
             if values.get('neat_clover_desktop_api_key'):
                 self._validate_neat_clover_activation_code(values['neat_clover_desktop_api_key'])
-            if values.get('use_payment_terminal') == 'neatclover':
+            if values.get('payment_provider') == 'neatclover':
                 if values.get('neat_clover_terminal_master_pwd_mock') is False or values.get('neat_clover_terminal_master_pwd_mock') == '' or len(
                     values.get('neat_clover_terminal_master_pwd_mock', '')) < 4 or len(
                     values.get('neat_clover_terminal_master_pwd_mock', '')) > 8:
@@ -145,10 +145,10 @@ class PosPaymentMethod(models.Model):
             _logger.error("Activation code validation request error: %s", exc)
         raise ValidationError(_("The activation code is invalid. Please check and try again."))
 
-    @api.constrains('use_payment_terminal', 'neat_clover_desktop_api_key')
+    @api.constrains('payment_provider', 'neat_clover_desktop_api_key')
     def _check_neat_clover_desktop_api_key(self):
         for rec in self:
-            if rec.use_payment_terminal == 'neatclover' and not rec.neat_clover_desktop_api_key:
+            if rec.payment_provider == 'neatclover' and not rec.neat_clover_desktop_api_key:
                 raise ValidationError(_("Activation Code is required for NEAT Clover Terminal."))
 
 

@@ -66,14 +66,14 @@ class NeatCloverPaymentRequest(models.Model):
         index=True,
     )
     start_date = fields.Datetime('Start Date', required=True, readonly=False, store=True)
-    amount = fields.Integer('Amount', required=True, readonly=False, store=True, digits=(19, 0))
+    amount = fields.Integer('Amount', required=True, readonly=False, store=True)
     amount_display = fields.Float(
         string='Amount',
         compute='_compute_amount_display',
         digits=(16, 2),
     )
-    refunded_amt = fields.Integer('Refunded', required=True, readonly=False, store=True, digits=(19, 0))
-    uncommited_refunded_amt = fields.Integer('Uncommited Refunded', required=True, readonly=False, store=True, digits=(19, 0))
+    refunded_amt = fields.Integer('Refunded', required=True, readonly=False, store=True)
+    uncommited_refunded_amt = fields.Integer('Uncommited Refunded', required=True, readonly=False, store=True)
     status = fields.Text('Status', required=True, readonly=False, store=True)
     transaction_id = fields.Text('Transaction Id', required=True, readonly=False, store=True)
     card_type = fields.Text('Card Type', required=False, readonly=False, store=True)

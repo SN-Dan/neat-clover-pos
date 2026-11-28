@@ -5,14 +5,16 @@ import { ControlButtons } from "@point_of_sale/app/screens/product_screen/contro
 
 function getNeatCloverMethods(pos) {
     let methods = [];
-    if (pos?.models?.["pos.payment.method"]?.getAll) {
+    if (pos?.config?.payment_method_ids?.length) {
+        methods = pos.config.payment_method_ids;
+    } else if (pos?.config?.paymentMethods?.length) {
+        methods = pos.config.paymentMethods;
+    } else if (pos?.models?.["pos.payment.method"]?.getAll) {
         methods = pos.models["pos.payment.method"].getAll();
     } else if (pos?.payment_methods) {
         methods = pos.payment_methods;
-    } else if (pos?.config?.payment_method_ids) {
-        methods = pos.config.payment_method_ids;
     }
-    return methods.filter((pm) => pm.use_payment_terminal === "neatclover");
+    return methods.filter((pm) => pm.payment_provider === "neatclover");
 }
 
 function hasNeatCloverDesktopSync(pos) {
@@ -37,12 +39,14 @@ patch(ControlButtons.prototype, {
     },
     onClickNeatCloverSyncDevice() {
         this.props.close?.();
+        this.dialog?.closeAll?.();
         if (window.displaySyncModal) {
             window.displaySyncModal();
         }
     },
     onClickNeatCloverPreAuth() {
         this.props.close?.();
+        this.dialog?.closeAll?.();
         if (window.displayPreAuthModal) {
             window.displayPreAuthModal();
         }

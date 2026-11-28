@@ -33,7 +33,7 @@ class DesktopWsTokenController(http.Controller):
             pm = PaymentMethod.browse(int(payment_method_id)).exists()
         if not pm:
             pm = PaymentMethod.search([
-                ('use_payment_terminal', '=', 'neatclover'),
+                ('payment_provider', '=', 'neatclover'),
             ], limit=1)
         if not pm or not pm.neat_clover_desktop_api_key:
             return {'status': 400, 'error': 'license key not configured'}

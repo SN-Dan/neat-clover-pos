@@ -59,7 +59,7 @@ export class PaymentNeatClover extends PaymentInterface {
             .neat-clover-modal {
                 display: inline-block;
                 position: fixed;
-                z-index: 1000;
+                z-index: 2000;
                 left: 0;
                 top: 0;
                 width: 100%;
@@ -283,7 +283,7 @@ export class PaymentNeatClover extends PaymentInterface {
         } else if (pos?.config?.payment_method_ids) {
             methods = pos.config.payment_method_ids;
         }
-        return methods.filter((pm) => pm.use_payment_terminal === "neatclover");
+        return methods.filter((pm) => pm.payment_provider === "neatclover");
     }
 
     _getNeatCloverOrderLabel(order) {
@@ -809,12 +809,12 @@ export class PaymentNeatClover extends PaymentInterface {
     /**
      * @override
     */
-    async sendPaymentRequest (cid) {
+    async sendPaymentRequest(line) {
         try {
             super.sendPaymentRequest(...arguments);
-            const line = this._get_payment_line();
+            line = this._get_payment_line(line);
             const order = this.pos.getOrder();
-            const data = this._terminal_pay_data();
+            const data = this._terminal_pay_data(line);
             const terminalId = data.PaymentMethod.neat_clover_terminal_device_code
             const refunded_order_line_ids = []
             
@@ -976,9 +976,9 @@ export class PaymentNeatClover extends PaymentInterface {
     /**
      * @override
     */
-    async sendPaymentCancel(order, uuid) {
+    async sendPaymentCancel(line) {
         try {
-            const data = this._terminal_pay_data();
+            const data = this._terminal_pay_data(line);
             const terminalId = data.PaymentMethod.neat_clover_terminal_device_code;
             const activePaymentResult = await this.env.services.orm.rpc('/pos_clover/has_active_payment_request', {
                 terminal_id: terminalId,
@@ -1002,17 +1002,13 @@ export class PaymentNeatClover extends PaymentInterface {
         }
         return true;
     }
-    _get_payment_line() {
-        var line = this.pos.getOrder().getSelectedPaymentline()
-        return line
+    _get_payment_line(line) {
+        return line || this.pos.getOrder().getSelectedPaymentline()
     }
-    _terminal_pay_data() {
+    _terminal_pay_data(line) {
           const order = this.pos.getOrder();
-          const line = this._get_payment_line();
-          var orderId = order.uid
-          if(!orderId) {
-            orderId = order.pos_reference
-          }
+          line = this._get_payment_line(line);
+          var orderId = order.uuid || order.uid || order.pos_reference
           var pm = this.payment_method
           if(!pm) {
             pm = this.payment_method_id

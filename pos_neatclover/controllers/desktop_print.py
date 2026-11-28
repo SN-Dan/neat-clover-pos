@@ -61,11 +61,12 @@ class PosCloverDesktopPrintController(http.Controller):
         _cleanup_old_prints(Attachment)
 
         print_id = str(uuid.uuid4())
+        # Odoo 20: ir.attachment.datas was removed / no longer writable — use raw bytes.
         Attachment.create({
             'name': _attachment_name(print_id),
             'type': 'binary',
             'mimetype': 'image/jpeg',
-            'datas': base64.b64encode(decoded),
+            'raw': decoded,
             'res_model': False,
             'res_id': 0,
             'public': False,
@@ -86,7 +87,7 @@ class PosCloverDesktopPrintController(http.Controller):
             return json.dumps({'status': 400, 'error': 'invalid_params'})
 
         payment_method = http.request.env['pos.payment.method'].sudo().search([
-            ('use_payment_terminal', '=', 'neatclover'),
+            ('payment_provider', '=', 'neatclover'),
             ('neat_clover_desktop_api_key', '=', api_key),
         ], limit=1)
         if not payment_method:
@@ -99,17 +100,26 @@ class PosCloverDesktopPrintController(http.Controller):
         if not attachment:
             return json.dumps({'status': 404, 'error': 'not_found'})
 
-        datas = attachment.datas
+        raw = attachment.raw
         try:
             attachment.unlink()
         except Exception:
             _logger.exception('Failed to delete desktop print attachment %s', print_id)
 
-        if not datas:
+        if not raw:
             return json.dumps({'status': 404, 'error': 'not_found'})
 
-        if isinstance(datas, bytes):
-            datas = datas.decode('ascii')
+        if hasattr(raw, 'to_base64'):
+            datas = raw.to_base64()
+            if isinstance(datas, bytes):
+                datas = datas.decode('ascii')
+        elif isinstance(raw, bytes):
+            datas = base64.b64encode(raw).decode('ascii')
+        elif isinstance(raw, str):
+            # Legacy / pre-20 datas-style value already base64.
+            datas = raw
+        else:
+            datas = base64.b64encode(bytes(raw)).decode('ascii')
 
         return json.dumps({
             'status': 200,

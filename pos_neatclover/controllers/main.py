@@ -48,7 +48,7 @@ class PosCloverController(http.Controller):
     def get_refunds(self, refunded_order_line_id, amt):
         pos_orders = http.request.env['pos.order'].sudo().search([
             ('lines', 'in', refunded_order_line_id)
-        ]).read(['pos_reference'])
+        ]).read(['pos_reference', 'uuid'])
         if len(pos_orders) == 0:
             return []
         order_id = pos_orders[0]['pos_reference']
@@ -56,9 +56,12 @@ class PosCloverController(http.Controller):
         space_index = order_id.find(" ")
         if space_index != -1:
             order_id = order_id[space_index + 1:]
+        order_ids = [order_id]
+        if pos_orders[0].get('uuid') and pos_orders[0]['uuid'] not in order_ids:
+            order_ids.append(pos_orders[0]['uuid'])
         # Preauth UTI is not refundable after capture; only sale/capture have the Clover payment id to reverse.
         paid_payments_ref = http.request.env['neat.clover.payment.request'].sudo().search(
-            [('status', 'like', 'processed_%'), ('order_id', '=', order_id), ('amount', '>=', 0),
+            [('status', 'like', 'processed_%'), ('order_id', 'in', order_ids), ('amount', '>=', 0),
              ('request_type', 'in', ('sale', 'capture'))])
         paid_payments = paid_payments_ref.read(['amount', 'refunded_amt', 'uncommited_refunded_amt', 'transaction_id', 'card_type', 'uti', 'rrn'])
         refunds = []
@@ -85,15 +88,18 @@ class PosCloverController(http.Controller):
     def commit_refunds(self, refunded_order_line_id):
         pos_orders = http.request.env['pos.order'].sudo().search([
             ('lines', 'in', refunded_order_line_id)
-        ]).read(['pos_reference'])
+        ]).read(['pos_reference', 'uuid'])
         if len(pos_orders) == 0:
             return []
         order_id = pos_orders[0]['pos_reference']
         space_index = order_id.find(" ")
         if space_index != -1:
             order_id = order_id[space_index + 1:]
+        order_ids = [order_id]
+        if pos_orders[0].get('uuid') and pos_orders[0]['uuid'] not in order_ids:
+            order_ids.append(pos_orders[0]['uuid'])
         paid_payments_ref = http.request.env['neat.clover.payment.request'].sudo().search(
-            [('status', 'like', 'processed_%'), ('order_id', '=', order_id),
+            [('status', 'like', 'processed_%'), ('order_id', 'in', order_ids),
              ('request_type', 'in', ('sale', 'capture'))])
         for refund in paid_payments_ref:
             refund.sudo().write({'refunded_amt': refund['uncommited_refunded_amt']})
@@ -933,7 +939,7 @@ class PosCloverController(http.Controller):
     def device_codes(self):
         """Return Clover terminal device codes for the POS sync picker."""
         payment_methods = http.request.env['pos.payment.method'].search([
-            ('use_payment_terminal', '=', 'neatclover'),
+            ('payment_provider', '=', 'neatclover'),
             ('neat_clover_terminal_device_code', '!=', False),
         ])
         data = []

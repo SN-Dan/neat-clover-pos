@@ -13,7 +13,7 @@
     'author': 'SNS Software LTD',
     'maintainer': 'SNS Software LTD',
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'views/pos_payment_method_views.xml',
         'views/neat_clover_payment_request_views.xml',
     ],
